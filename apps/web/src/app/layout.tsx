@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
+import { MobileNavBar } from "@/components/mobile-nav-bar";
 import { Instrument_Sans } from "next/font/google";
 
 const instrumentSans = Instrument_Sans({
@@ -42,11 +43,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi" className={instrumentSans.variable}>
-      <body className={`${instrumentSans.className} min-h-screen flex flex-col`}>
+      <body className={`${instrumentSans.className} min-h-screen flex flex-col antialiased`}>
         <Navbar />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 pb-16 md:pb-0">{children}</main>
         <Footer />
+        <MobileNavBar />
       </body>
     </html>
   );
 }
+

@@ -1,11 +1,10 @@
 name: keeping-supabase-alive
 
+# Note: Automated keep-alive is now managed via cron-job.org (Job ID: 8352229)
+# using CRONJOB_API to avoid GitHub Actions quota consumption.
+# This workflow is kept for manual diagnostics only.
 on:
-  schedule:
-    # Chạy mỗi 4 ngày một lần lúc 08:00 UTC (15:00 giờ Việt Nam)
-    # KHÔNG dùng */5 vì sẽ gặp lỗi 8 ngày trong tháng 2 (25/2 -> 5/3) vượt quá giới hạn 7 ngày của Supabase!
-    - cron: '0 8 */4 * *'
-  workflow_dispatch: # Cho phép kích hoạt thủ công từ tab Actions của GitHub
+  workflow_dispatch: # Cho phép kích hoạt thủ công từ tab Actions của GitHub khi cần kiểm tra
 
 jobs:
   ping:
@@ -42,7 +41,7 @@ jobs:
         run: |
           HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
             --max-time 30 \
-            "${{ secrets.SUPABASE_URL }}/rest/v1/bank?limit=1" \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/Bank?limit=1" \
             -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}")
           echo "Supabase Database query responded with HTTP $HTTP_STATUS"
           if [ "$HTTP_STATUS" -ne 200 ] && [ "$HTTP_STATUS" -ne 406 ]; then

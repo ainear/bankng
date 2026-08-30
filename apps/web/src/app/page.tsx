@@ -144,47 +144,53 @@ export default async function HomePage() {
     <main className="min-h-screen bg-[var(--bankng-background)] text-[var(--bankng-text-primary)]">
       {isOffline && <OfflineAlert />}
       {/* Hero Banner Section */}
-      <section className="bg-gradient-to-b from-emerald-500/10 via-transparent to-transparent relative overflow-hidden">
-        <div className="absolute top-0 right-0 h-[300px] w-[300px] bg-emerald-500/5 rounded-full blur-3xl -z-10" />
-        <div className="mx-auto max-w-6xl px-6 py-16 text-center md:text-left">
+      <section className="bg-gradient-to-b from-emerald-500/12 via-teal-500/5 to-transparent relative overflow-hidden pt-6 pb-12">
+        <div className="absolute top-0 right-1/4 h-[450px] w-[450px] bg-emerald-400/10 rounded-full blur-3xl -z-10 pointer-events-none animate-float-soft" />
+        <div className="absolute top-20 left-10 h-[300px] w-[300px] bg-teal-400/10 rounded-full blur-3xl -z-10 pointer-events-none" />
+        
+        <div className="mx-auto max-w-6xl px-4 md:px-6 py-10 md:py-16 text-center md:text-left">
           <div className="flex justify-center md:justify-start">
-            <span className="rounded-full bg-emerald-100 text-emerald-800 px-3.5 py-1.5 text-xs font-black uppercase tracking-wider">
+            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-100/90 text-emerald-900 px-4 py-1.5 text-xs font-black uppercase tracking-wider border border-emerald-300/40 shadow-xs">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
               🚀 Nền tảng so sánh tài chính AI 2026
             </span>
           </div>
-          <h1 className="text-3.5xl font-black leading-tight md:text-5.5xl mt-5 tracking-tight text-center md:text-left">
-            So sánh lãi suất, <span className="bg-gradient-to-r from-emerald-600 to-emerald-800 bg-clip-text text-transparent">chắp cánh tài chính</span>
+          
+          <h1 className="text-3xl md:text-5xl lg:text-6xl font-black leading-[1.15] mt-5 tracking-tight text-center md:text-left text-slate-900">
+            So sánh lãi suất, <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-800 bg-clip-text text-transparent">chắp cánh tài chính</span>
           </h1>
-          <p className="mt-4 max-w-2xl text-slate-600 text-base md:text-lg font-semibold leading-relaxed text-center md:text-left mx-auto md:mx-0">
-            Công cụ so sánh lãi suất tiết kiệm và vay ngân hàng tối ưu nhất Việt Nam.
-            Dữ liệu được cào tự động hàng ngày, xác thực chính xác, bảo vệ quyền lợi người tiêu dùng.
+          
+          <p className="mt-4 max-w-2xl text-slate-600 text-sm md:text-base lg:text-lg font-medium leading-relaxed text-center md:text-left mx-auto md:mx-0">
+            Công cụ so sánh lãi suất tiết kiệm và vay ngân hàng hàng đầu Việt Nam.
+            Dữ liệu được cập nhật hàng ngày, xác thực minh bạch, hỗ trợ chọn gói tài chính tối ưu nhất.
           </p>
 
           {/* New Interactive Hero Search Widget with amount/term sliders */}
           <HeroSearchWidget />
 
           {/* Category quick links */}
-          <div className="mt-12 grid grid-cols-3 gap-4 md:grid-cols-6">
+          <div className="mt-12 grid grid-cols-3 gap-3 md:gap-4 md:grid-cols-6">
             {PRODUCT_CATEGORIES.map((cat) => (
               <Link
                 key={cat.href}
                 href={cat.href}
-                className="group flex flex-col items-center gap-3 rounded-2xl border border-emerald-500/10 bg-white/80 backdrop-blur-md p-5 text-center shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500 hover:shadow-lg hover:shadow-emerald-500/5 active:scale-[0.98]"
+                className="group flex flex-col items-center gap-2.5 rounded-2xl border border-emerald-500/15 bg-white/80 backdrop-blur-md p-4 text-center shadow-xs transition-all duration-300 hover:-translate-y-1.5 hover:border-emerald-500 hover:shadow-xl hover:shadow-emerald-500/10 active:scale-[0.98]"
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50/50 text-2.5xl transition-all group-hover:bg-emerald-100 group-hover:scale-105 duration-300 border border-emerald-200/10">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-2xl transition-all group-hover:bg-emerald-600 group-hover:text-white group-hover:scale-110 duration-300 border border-emerald-200/40 shadow-xs">
                   {cat.emoji}
                 </div>
-                <span className="text-xs font-black text-slate-700 transition-colors group-hover:text-emerald-700">{cat.label}</span>
+                <span className="text-xs font-bold text-slate-700 transition-colors group-hover:text-emerald-700">{cat.label}</span>
               </Link>
             ))}
           </div>
 
-          <div className="mt-6 text-center md:text-left">
+          <div className="mt-6 flex justify-center md:justify-start">
             <Link
               href="/compare"
-              className="text-sm font-black text-[var(--bankng-primary)] hover:underline flex items-center gap-1 w-max"
+              className="text-sm font-black text-emerald-700 hover:text-emerald-800 flex items-center gap-1.5 group transition-colors"
             >
-              Xem tất cả danh mục so sánh →
+              <span>Xem tất cả danh mục so sánh</span>
+              <span className="transition-transform group-hover:translate-x-1">→</span>
             </Link>
           </div>
         </div>
