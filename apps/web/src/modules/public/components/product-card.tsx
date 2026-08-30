@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { PublicBadge } from "./public-badge";
 
 export function ProductCard({
   product,

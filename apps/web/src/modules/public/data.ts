@@ -289,6 +289,14 @@ export async function getPublicBank(slug: string) {
           where: { isActive: true },
           orderBy: { branchName: "asc" }
         },
+        bankers: {
+          where: { isActive: true },
+          include: {
+            user: {
+              include: { profile: true }
+            }
+          }
+        },
         products: {
           where: {
             isPublic: true,
@@ -357,3 +365,27 @@ export async function getPublicBank(slug: string) {
     } as any;
   }
 }
+
+export async function getPublicActiveBanks() {
+  try {
+    const banks = await prisma.bank.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        shortName: true,
+        logoUrl: true,
+      }
+    });
+    isOffline = false;
+    if (banks.length === 0) return MOCK_BANKS;
+    return banks;
+  } catch (err) {
+    console.warn("getPublicActiveBanks offline, falling back to MOCK_BANKS:", err);
+    isOffline = true;
+    return MOCK_BANKS;
+  }
+}
+

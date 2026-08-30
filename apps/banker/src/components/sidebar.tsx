@@ -14,7 +14,17 @@ const NAV_ITEMS = [
     ),
   },
   {
-    label: "Hồ sơ",
+    label: "Lead Inbox",
+    href: "/leads",
+    icon: (
+      <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+      </svg>
+    ),
+  },
+  {
+    label: "Hồ sơ Chuyên viên",
     href: "/profile",
     icon: (
       <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -23,18 +33,7 @@ const NAV_ITEMS = [
     ),
   },
   {
-    label: "Lead inbox",
-    href: "/leads",
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
-        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
-      </svg>
-    ),
-    badge: true,
-  },
-  {
-    label: "Xác minh",
+    label: "Xác minh KYC",
     href: "/verification",
     icon: (
       <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -47,7 +46,7 @@ const NAV_ITEMS = [
     ),
   },
   {
-    label: "Đánh giá",
+    label: "Đánh giá & Uy tín",
     href: "/reviews",
     icon: (
       <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -61,57 +60,64 @@ export function BankerSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-[var(--bankng-border)] bg-white">
-      {/* Logo */}
-      <div className="flex h-14 items-center gap-2 border-b border-[var(--bankng-border)] px-4">
-        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--bankng-primary)]">
-          <span className="text-sm font-bold text-white">B</span>
+    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-slate-200/80 bg-white/95 backdrop-blur-md z-20">
+      {/* Logo & Brand Header */}
+      <div className="flex h-16 items-center gap-3 border-b border-slate-100 px-6">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-md shadow-emerald-700/20 font-black text-base">
+          B
         </div>
         <div>
-          <div className="text-sm font-bold text-[var(--bankng-text-primary)]">Bankng</div>
-          <div className="text-[10px] text-[var(--bankng-text-secondary)]">Banker Portal</div>
+          <div className="text-base font-extrabold text-slate-900 tracking-tight flex items-center gap-1.5">
+            <span>Bankng</span>
+            <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">PRO</span>
+          </div>
+          <div className="text-[11px] font-medium text-slate-500">Banker Portal 2026</div>
         </div>
       </div>
 
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto px-2 py-3">
-        <div className="space-y-0.5">
+      {/* Navigation Links */}
+      <nav className="flex-1 overflow-y-auto px-4 py-5">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">
+          Quản trị Chuyên viên
+        </div>
+        <div className="space-y-1">
           {NAV_ITEMS.map((item) => {
             const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-150 ${
                   isActive
-                    ? "bg-[var(--bankng-primary)]/10 text-[var(--bankng-primary)]"
-                    : "text-[var(--bankng-text-secondary)] hover:bg-[var(--bankng-surface-muted)] hover:text-[var(--bankng-text-primary)]"
+                    ? "bg-emerald-50 text-emerald-800 shadow-xs border border-emerald-200/60 font-bold"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
-                <span className={isActive ? "text-[var(--bankng-primary)]" : ""}>{item.icon}</span>
-                {item.label}
+                <span className={isActive ? "text-emerald-700" : "text-slate-400"}>{item.icon}</span>
+                <span>{item.label}</span>
               </Link>
             );
           })}
         </div>
       </nav>
 
-      {/* Footer */}
-      <div className="border-t border-[var(--bankng-border)] p-3">
-        <Link
-          href="/"
-          className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-[var(--bankng-text-secondary)] hover:bg-[var(--bankng-surface-muted)]"
+      {/* Footer User & Public Link */}
+      <div className="border-t border-slate-100 p-4 space-y-2">
+        <a
+          href="http://localhost:3000"
           target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition-colors"
         >
-          <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-            <path
-              fillRule="evenodd"
-              d="M4.083 9h1.946c.089-1.546.383-2.97.837-4.118A6.004 6.004 0 004.083 9zm.82 2c.24 1.54.66 2.893 1.327 3.93A6.065 6.065 0 015.167 18H4a7 7 0 01-6-9.748 7.01 7.01 0 00-.5 2.748 7 7 0 007 7z"
-              clipRule="evenodd"
-            />
-          </svg>
-          Xem trang public
-        </Link>
+          <div className="flex items-center gap-2">
+            <span>🌐</span>
+            <span>Mở trang So sánh</span>
+          </div>
+          <span>↗</span>
+        </a>
+        <div className="text-[10px] text-slate-400 text-center pt-1">
+          Bankng Platform v2.6 • Singapore Prod
+        </div>
       </div>
     </aside>
   );

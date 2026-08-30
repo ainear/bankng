@@ -6,12 +6,19 @@ export const dynamic = "force-dynamic";
 async function getDashboardData() {
   try {
     const bankerEmail = process.env.BANKER_EMAIL ?? "banker@bankng.local";
-    const user = await prisma.user.findUnique({
-      where: { email: bankerEmail },
+    const user = await prisma.user.findFirst({
+      where: { 
+        OR: [
+          { email: bankerEmail },
+          { email: "banker.tpbank@bankng.vn" },
+          { email: "banker@bankng.vn" }
+        ]
+      },
       include: {
+        profile: true,
         bankerProfile: {
           include: {
-            bank: { select: { name: true, slug: true } },
+            bank: { select: { name: true, shortName: true, slug: true, logoUrl: true } },
           },
         },
       },
@@ -51,11 +58,11 @@ async function getDashboardData() {
   }
 }
 
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  new: { label: "Mới", color: "bg-blue-100 text-blue-700" },
-  contacted: { label: "Đã liên hệ", color: "bg-yellow-100 text-yellow-700" },
-  qualified: { label: "Đã chốt", color: "bg-green-100 text-green-700" },
-  closed: { label: "Đóng", color: "bg-gray-100 text-gray-600" },
+const STATUS_LABELS: Record<string, { label: string; bg: string; text: string }> = {
+  new: { label: "Mới tiếp nhận", bg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-800", text: "text-emerald-700" },
+  contacted: { label: "Đã liên hệ", bg: "bg-amber-500/10 border-amber-500/20 text-amber-800", text: "text-amber-700" },
+  qualified: { label: "Tiềm năng", bg: "bg-teal-500/10 border-teal-500/20 text-teal-800", text: "text-teal-700" },
+  closed: { label: "Đã hoàn tất", bg: "bg-slate-100 border-slate-200 text-slate-600", text: "text-slate-600" },
 };
 
 function formatDate(date: Date) {
@@ -71,7 +78,6 @@ function formatDate(date: Date) {
 export default async function BankerHomePage() {
   const { user, banker, leadStats, recentLeads } = await getDashboardData();
 
-  // Calculate dynamic verification checklist progress
   const checklist = {
     profile: !!(banker?.title && banker?.bio && banker?.phonePublic && banker?.specialties),
     bank: !!banker?.bankId,
@@ -83,144 +89,181 @@ export default async function BankerHomePage() {
   const progressPct = Math.round((completedCount / totalCount) * 100);
 
   return (
-    <div className="p-6 lg:p-8">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-[var(--bankng-text-primary)]">
-          Xin chào{banker ? `, ${user?.email?.split("@")[0]}` : ""}! 👋
-        </h1>
-        <p className="mt-1 text-sm text-[var(--bankng-text-secondary)]">
-          {banker
-            ? `${banker.title ?? "Nhân viên tư vấn"} tại ${banker.bank?.name ?? "Ngân hàng chưa liên kết"}`
-            : "Chưa có hồ sơ banker. Hãy cập nhật hồ sơ để bắt đầu."}
-        </p>
+    <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-8">
+      {/* Welcome Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/80 pb-6">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-800 mb-2">
+            <span>🛡️</span>
+            <span>Banker CRM Dashboard 2026</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            Xin chào, {banker ? (banker.title ? `${banker.title} ` : "") + (user?.profile?.fullName || user?.email?.split("@")[0]) : "Chuyên viên"} 👋
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {banker
+              ? `Phụ trách tín dụng tại ${banker.bank?.name ?? "Ngân hàng đối tác"} • Khu vực ${banker.cityName || "Toàn quốc"}`
+              : "Hồ sơ của bạn đang được khởi tạo trên nền tảng Bankng."}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Link
+            href="/profile"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
+          >
+            Chỉnh sửa Hồ sơ
+          </Link>
+          <Link
+            href="/leads"
+            className="rounded-xl bg-gradient-to-r from-emerald-700 to-teal-800 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-700/20 hover:from-emerald-800 hover:to-teal-900 transition-all"
+          >
+            Hộp thư Leads CRM →
+          </Link>
+        </div>
       </div>
 
-      {/* Status banner */}
+      {/* Verification Status Banner */}
       {banker && (
         banker.isVerified ? (
-          <div className="mb-6 flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 transition-all duration-300">
-            <span className="text-xl">🛡️</span>
+          <div className="flex items-start gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 shadow-xs transition-all">
+            <span className="text-2xl">💎</span>
             <div>
-              <p className="font-bold text-green-800">Tài khoản đã được xác thực</p>
-              <p className="mt-0.5 text-sm text-green-700">
-                Hồ sơ của bạn đã hoạt động công khai. Leads từ khách hàng có nhu cầu so sánh gói tài chính đang được phân phối tự động tới bạn.
+              <div className="flex items-center gap-2">
+                <p className="font-extrabold text-emerald-900 text-sm">Tài Khoản Banker VIP Đã Xác Thực (Verified)</p>
+                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-500/30">ACTIVE</span>
+              </div>
+              <p className="mt-1 text-xs text-emerald-800/90 leading-relaxed">
+                Hồ sơ của bạn đang hiển thị ưu tiên trên trang so sánh và danh bạ chuyên viên. Leads khách hàng có nhu cầu vay vốn & tiết kiệm được tự động phân phối thẳng vào inbox.
               </p>
             </div>
           </div>
         ) : (
-          <div className="mb-6 flex items-start gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 transition-all duration-300">
-            <svg className="mt-0.5 h-5 w-5 shrink-0 text-yellow-600" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-            </svg>
-            <div className="flex-1">
-              <p className="font-bold text-yellow-800">Tài khoản chưa được xác minh</p>
-              <p className="mt-0.5 text-sm text-yellow-700">
-                Hồ sơ của bạn đang chờ phê duyệt ({completedCount}/{totalCount} bước hoàn tất). Hãy hoàn thành các bước tải lên tài liệu để kích hoạt tài khoản.{" "}
-                <Link href="/verification" className="underline font-semibold text-yellow-800 hover:text-yellow-900">Xem tiến trình xác minh ({progressPct}%) →</Link>
-              </p>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-amber-500/30 bg-amber-50/70 p-5 shadow-xs">
+            <div className="flex items-start gap-3">
+              <span className="text-2xl">⏳</span>
+              <div>
+                <p className="font-extrabold text-amber-900 text-sm">Hồ sơ chưa hoàn tất xác minh ({completedCount}/{totalCount} bước)</p>
+                <p className="mt-0.5 text-xs text-amber-800/90">
+                  Tải lên ảnh thẻ nhân viên / CCCD để kích hoạt tính năng nhận Leads tự động và nhận huy hiệu Verified 3D.
+                </p>
+              </div>
             </div>
+            <Link
+              href="/verification"
+              className="shrink-0 rounded-xl bg-amber-700 px-4 py-2 text-xs font-bold text-white hover:bg-amber-800 transition-colors"
+            >
+              Tiếp tục xác minh ({progressPct}%) →
+            </Link>
           </div>
         )
       )}
 
-      {/* Stats */}
-      {leadStats && (
-        <div className="mb-8 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-[var(--bankng-border)] bg-white p-5">
-            <div className="text-xs font-medium uppercase tracking-wide text-[var(--bankng-text-secondary)]">
-              Tổng leads
-            </div>
-            <div className="mt-2 text-3xl font-bold text-[var(--bankng-text-primary)]">
-              {leadStats.totalLeads}
-            </div>
+      {/* Metrics 3-Card Grid */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="glass-panel rounded-2xl p-6 relative overflow-hidden">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Tổng Leads Được Gán</div>
+          <div className="mt-2 text-3xl font-black text-slate-900 tracking-tight">
+            {leadStats?.totalLeads ?? 0}
           </div>
-          <div className="rounded-xl border border-[var(--bankng-border)] bg-white p-5">
-            <div className="text-xs font-medium uppercase tracking-wide text-[var(--bankng-text-secondary)]">
-              Leads mới
-            </div>
-            <div className="mt-2 text-3xl font-bold text-blue-600">
-              {leadStats.newLeads}
-            </div>
-          </div>
-          <div className="rounded-xl border border-[var(--bankng-border)] bg-white p-5">
-            <div className="text-xs font-medium uppercase tracking-wide text-[var(--bankng-text-secondary)]">
-              Đã liên hệ
-            </div>
-            <div className="mt-2 text-3xl font-bold text-yellow-600">
-              {leadStats.contactedLeads}
-            </div>
-          </div>
+          <div className="mt-1 text-xs text-slate-400">Khách hàng liên hệ trực tiếp</div>
         </div>
-      )}
 
-      {/* Quick actions */}
-      <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="glass-panel rounded-2xl p-6 relative overflow-hidden border-emerald-200/80 bg-emerald-50/20">
+          <div className="text-xs font-bold uppercase tracking-wider text-emerald-800">Leads Mới Cần Liên Hệ</div>
+          <div className="mt-2 text-3xl font-black text-emerald-700 tracking-tight">
+            {leadStats?.newLeads ?? 0}
+          </div>
+          <div className="mt-1 text-xs text-emerald-700/80">Khuyến nghị gọi trong 15 phút</div>
+        </div>
+
+        <div className="glass-panel rounded-2xl p-6 relative overflow-hidden">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Đã Liên Hệ / Đang Tư Vấn</div>
+          <div className="mt-2 text-3xl font-black text-teal-700 tracking-tight">
+            {leadStats?.contactedLeads ?? 0}
+          </div>
+          <div className="mt-1 text-xs text-slate-400">Hồ sơ đang thẩm định</div>
+        </div>
+      </div>
+
+      {/* Quick Action Navigation Grid */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: "Cập nhật hồ sơ", href: "/profile", emoji: "👤", desc: "Ảnh, bio, chuyên môn" },
-          { label: "Lead inbox", href: "/leads", emoji: "📬", desc: `${leadStats?.newLeads ?? 0} leads mới` },
-          { label: "Xác minh", href: "/verification", emoji: "✅", desc: banker?.isVerified ? "Đã xác minh" : `Hoàn tất ${progressPct}%` },
-          { label: "Đánh giá", href: "/reviews", emoji: "⭐", desc: `${banker?.reviewCount ?? 0} đánh giá` },
+          { label: "Cập nhật Hồ sơ", href: "/profile", emoji: "👤", desc: "Ảnh đại diện, bio, chuyên môn" },
+          { label: "Hộp thư Leads", href: "/leads", emoji: "📬", desc: `${leadStats?.newLeads ?? 0} leads cần xử lý` },
+          { label: "Xác minh KYC", href: "/verification", emoji: "🛡️", desc: banker?.isVerified ? "Đã xác minh 100%" : `Tiến trình ${progressPct}%` },
+          { label: "Đánh giá & Review", href: "/reviews", emoji: "⭐", desc: `${banker?.reviewCount ?? 0} lượt phản hồi` },
         ].map((action) => (
           <Link
             key={action.href}
             href={action.href}
-            className="flex items-center gap-3 rounded-xl border border-[var(--bankng-border)] bg-white p-4 transition-all hover:shadow-md hover:border-[var(--bankng-primary)]/50"
+            className="glass-panel group flex items-center gap-3.5 rounded-2xl p-4.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-emerald-500/40"
           >
-            <span className="text-2xl">{action.emoji}</span>
+            <span className="text-2xl group-hover:scale-110 transition-transform">{action.emoji}</span>
             <div>
-              <div className="text-sm font-semibold text-[var(--bankng-text-primary)]">{action.label}</div>
-              <div className="text-xs text-[var(--bankng-text-secondary)]">{action.desc}</div>
+              <div className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">{action.label}</div>
+              <div className="text-xs text-slate-500 mt-0.5">{action.desc}</div>
             </div>
           </Link>
         ))}
       </div>
 
-      {/* Recent leads */}
-      <div>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[var(--bankng-text-primary)]">Leads gần đây</h2>
-          <Link href="/leads" className="text-sm text-[var(--bankng-primary)] hover:underline">
-            Xem tất cả →
+      {/* Recent Leads Table Card */}
+      <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Leads Khách Hàng Gần Đây</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Danh sách yêu cầu tư vấn mới nhất gửi đến bạn</p>
+          </div>
+          <Link href="/leads" className="text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline">
+            Xem toàn bộ hộp thư →
           </Link>
         </div>
 
         {recentLeads.length === 0 ? (
-          <div className="rounded-xl border border-[var(--bankng-border)] bg-white p-8 text-center">
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-10 text-center space-y-2">
             <div className="text-3xl">📭</div>
-            <p className="mt-2 text-sm text-[var(--bankng-text-secondary)]">
-              Chưa có lead nào được phân công. Sau khi xác minh tài khoản thành công, leads từ khách hàng sẽ xuất hiện tại đây.
+            <div className="text-sm font-bold text-slate-700">Chưa có leads nào trong hàng đợi</div>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              Sau khi hồ sơ của bạn hoàn tất xác minh KYC, hệ thống phân phối lead tự động của Bankng sẽ điều phối các yêu cầu vay mua nhà & tiết kiệm trực tiếp tới đây.
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-[var(--bankng-border)] bg-white">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[var(--bankng-border)] bg-[var(--bankng-surface-muted)]">
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-[var(--bankng-text-secondary)]">Khách hàng</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-[var(--bankng-text-secondary)]">Loại</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-[var(--bankng-text-secondary)]">Trạng thái</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-[var(--bankng-text-secondary)]">Thời gian</th>
+          <div className="overflow-x-auto rounded-2xl border border-slate-200/80">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                <tr>
+                  <th className="px-5 py-3.5">Khách hàng</th>
+                  <th className="px-5 py-3.5">Nhu cầu</th>
+                  <th className="px-5 py-3.5">Trạng thái</th>
+                  <th className="px-5 py-3.5">Thời gian gửi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--bankng-border)]">
+              <tbody className="divide-y divide-slate-100 bg-white">
                 {recentLeads.map((lead) => {
-                  const status = STATUS_LABELS[lead.status] ?? { label: lead.status, color: "bg-gray-100 text-gray-600" };
+                  const status = STATUS_LABELS[lead.status] ?? { label: lead.status, bg: "bg-slate-100 text-slate-600", text: "text-slate-600" };
                   return (
-                    <tr key={lead.id} className="hover:bg-[var(--bankng-surface-muted)]">
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-[var(--bankng-text-primary)]">{lead.name}</div>
-                        <div className="text-xs text-[var(--bankng-text-secondary)]">{lead.phone}</div>
+                    <tr key={lead.id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="px-5 py-4">
+                        <div className="font-bold text-slate-900">{lead.name}</div>
+                        <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                          <span>📞</span>
+                          <a href={`tel:${lead.phone}`} className="hover:underline text-emerald-700 font-medium">
+                            {lead.phone}
+                          </a>
+                        </div>
                       </td>
-                      <td className="px-4 py-3 text-[var(--bankng-text-secondary)]">
-                        {lead.contextType ?? "—"}
+                      <td className="px-5 py-4 text-xs font-medium text-slate-700">
+                        <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-slate-700">
+                          {lead.contextType ?? "Tư vấn chung"}
+                        </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.color}`}>
+                      <td className="px-5 py-4">
+                        <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${status.bg}`}>
                           {status.label}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-xs text-[var(--bankng-text-secondary)]">
+                      <td className="px-5 py-4 text-xs text-slate-500">
                         {formatDate(lead.createdAt)}
                       </td>
                     </tr>
