@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@import "@bankng/ui/styles.css";
+
+:root {
+  --bankng-primary: #059669; /* Emerald 600 */
+  --bankng-primary-hover: #047857; /* Emerald 700 */
+  --bankng-primary-light: #ecfdf5; /* Emerald 50 */
+  --bankng-primary-glow: rgba(16, 185, 129, 0.25);
+  --bankng-background: #f8fafc; /* Slate 50 */
+  --bankng-surface: #ffffff;
+  --bankng-border: #e2e8f0; /* Slate 200 */
+  --bankng-text-primary: #0f172a; /* Slate 900 */
+  --bankng-text-secondary: #475569; /* Slate 600 */
+  --bankng-rate-highlight: #059669; /* Emerald 600 */
+}
+
+body {
+  background-color: var(--bankng-background);
+  color: var(--bankng-text-primary);
+  overflow-x: hidden;
+}
+
+/* Glassmorphism Styles */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(16, 185, 129, 0.16);
+  box-shadow: 
+    0 8px 32px 0 rgba(16, 185, 129, 0.04),
+    0 2px 6px 0 rgba(15, 23, 42, 0.02),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.9);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-panel-elevated {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(240, 253, 250, 0.8) 100%);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  box-shadow: 
+    0 20px 45px -12px rgba(5, 150, 105, 0.12),
+    0 4px 12px 0 rgba(15, 23, 42, 0.03),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(16, 185, 129, 0.05);
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(241, 245, 249, 0.8);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.35);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(5, 150, 105, 0.6);
+}

@@ -44,7 +44,7 @@ const PRODUCT_CONFIG: Record<
     maxTerm: number;
     termStep: number;
     termUnit: string;
-    estRate: number; // Tỷ lệ tham chiếu %/năm
+    estRate: number;
     amountPresets: number[];
     termPresets: number[];
   }
@@ -52,29 +52,29 @@ const PRODUCT_CONFIG: Record<
   "vay-mua-nha": {
     label: "Vay mua nhà",
     emoji: "🏠",
-    defaultAmount: 1500000000, // 1.5 tỷ
+    defaultAmount: 1500000000,
     minAmount: 100000000,
-    maxAmount: 20000000000, // 20 tỷ
+    maxAmount: 20000000000,
     amountStep: 50000000,
-    defaultTerm: 120, // 10 năm
+    defaultTerm: 120,
     minTerm: 12,
-    maxTerm: 300, // 25 năm
+    maxTerm: 300,
     termStep: 12,
     termUnit: "tháng",
-    estRate: 6.8, // Ước tính 6.8%/năm
+    estRate: 6.8,
     amountPresets: [500000000, 1000000000, 2000000000, 5000000000],
     termPresets: [60, 120, 180, 240],
   },
   "vay-mua-xe": {
     label: "Vay mua xe",
     emoji: "🚗",
-    defaultAmount: 500000000, // 500 triệu
+    defaultAmount: 500000000,
     minAmount: 50000000,
-    maxAmount: 5000000000, // 5 tỷ
+    maxAmount: 5000000000,
     amountStep: 20000000,
-    defaultTerm: 60, // 5 năm
+    defaultTerm: 60,
     minTerm: 12,
-    maxTerm: 96, // 8 năm
+    maxTerm: 96,
     termStep: 6,
     termUnit: "tháng",
     estRate: 7.5,
@@ -84,13 +84,13 @@ const PRODUCT_CONFIG: Record<
   "vay-tin-chap": {
     label: "Vay tín chấp",
     emoji: "💳",
-    defaultAmount: 100000000, // 100 triệu
+    defaultAmount: 100000000,
     minAmount: 10000000,
-    maxAmount: 500000000, // 500 triệu
+    maxAmount: 500000000,
     amountStep: 10000000,
-    defaultTerm: 24, // 2 năm
+    defaultTerm: 24,
     minTerm: 6,
-    maxTerm: 60, // 5 năm
+    maxTerm: 60,
     termStep: 6,
     termUnit: "tháng",
     estRate: 11.5,
@@ -100,16 +100,16 @@ const PRODUCT_CONFIG: Record<
   "tiet-kiem": {
     label: "Gửi tiết kiệm",
     emoji: "💰",
-    defaultAmount: 200000000, // 200 triệu
+    defaultAmount: 200000000,
     minAmount: 10000000,
-    maxAmount: 10000000000, // 10 tỷ
+    maxAmount: 10000000000,
     amountStep: 10000000,
-    defaultTerm: 12, // 12 tháng
+    defaultTerm: 12,
     minTerm: 1,
-    maxTerm: 36, // 36 tháng
+    maxTerm: 36,
     termStep: 1,
     termUnit: "tháng",
-    estRate: 5.8, // Ước tính 5.8%/năm
+    estRate: 5.8,
     amountPresets: [50000000, 100000000, 500000000, 1000000000],
     termPresets: [3, 6, 12, 24],
   },
@@ -122,6 +122,8 @@ type CalculationResult =
       totalInterest: number;
       totalPayout: number;
       estRate: number;
+      principalPct: number;
+      interestPct: number;
     }
   | {
       isSaving: false;
@@ -132,6 +134,8 @@ type CalculationResult =
       totalPayout: number;
       avgMonthlyPayment: number;
       estRate: number;
+      principalPct: number;
+      interestPct: number;
     };
 
 export function HeroSearchWidget() {
@@ -142,7 +146,6 @@ export function HeroSearchWidget() {
   const [amount, setAmount] = useState<number>(config.defaultAmount);
   const [term, setTerm] = useState<number>(config.defaultTerm);
 
-  // Switch type handler
   const handleTypeChange = (newType: ProductType) => {
     setType(newType);
     const newConfig = PRODUCT_CONFIG[newType];
@@ -150,15 +153,15 @@ export function HeroSearchWidget() {
     setTerm(newConfig.defaultTerm);
   };
 
-  // Realtime Loan & Saving Calculation
   const calculation: CalculationResult = useMemo(() => {
     const rateMonthly = config.estRate / 100 / 12;
 
     if (type === "tiet-kiem") {
-      // Gửi tiết kiệm: Lãi đơn cuối kỳ = Gốc * Lãi năm * (Số tháng / 12)
       const totalInterest = amount * (config.estRate / 100) * (term / 12);
       const monthlyInterest = totalInterest / term;
       const totalPayout = amount + totalInterest;
+      const principalPct = (amount / totalPayout) * 100;
+      const interestPct = (totalInterest / totalPayout) * 100;
 
       return {
         isSaving: true,
@@ -166,18 +169,18 @@ export function HeroSearchWidget() {
         totalInterest,
         totalPayout,
         estRate: config.estRate,
+        principalPct,
+        interestPct,
       };
     } else {
-      // Vay vốn: Tính theo dư nợ giảm dần (Gốc đều hàng tháng + Lãi tháng đầu cao nhất)
       const principalPerMonth = amount / term;
       const firstMonthInterest = amount * rateMonthly;
       const firstMonthTotal = principalPerMonth + firstMonthInterest;
-      
-      // Tổng tiền lãi toàn bộ thời gian vay theo dư nợ giảm dần:
-      // Tổng lãi = (Tổng tiền vay * Lãi suất tháng * (Kỳ hạn + 1)) / 2
       const totalLoanInterest = (amount * rateMonthly * (term + 1)) / 2;
       const totalLoanPayment = amount + totalLoanInterest;
       const avgMonthlyPayment = totalLoanPayment / term;
+      const principalPct = (amount / totalLoanPayment) * 100;
+      const interestPct = (totalLoanInterest / totalLoanPayment) * 100;
 
       return {
         isSaving: false,
@@ -188,6 +191,8 @@ export function HeroSearchWidget() {
         totalPayout: totalLoanPayment,
         avgMonthlyPayment,
         estRate: config.estRate,
+        principalPct,
+        interestPct,
       };
     }
   }, [type, amount, term, config.estRate]);
@@ -200,7 +205,7 @@ export function HeroSearchWidget() {
     <div className="glass-panel-elevated relative mx-auto mt-8 max-w-4xl rounded-3xl p-6 md:p-8 shadow-2xl shadow-emerald-600/10 transition-all border border-emerald-500/25">
       {/* Decorative Top Accent Tag */}
       <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-700 px-4 py-1 text-[11px] font-black uppercase tracking-wider text-white shadow-md shadow-emerald-500/20">
-        ✨ Máy Tính & So Sánh Thông Minh
+        ✨ Tính Toán & So Sánh Tức Thì 2026
       </div>
 
       {/* Tabs Selector */}
@@ -337,6 +342,18 @@ export function HeroSearchWidget() {
                   </div>
                 </div>
 
+                {/* Progress breakdown bar */}
+                <div className="space-y-1 pt-1">
+                  <div className="flex justify-between text-[10px] text-slate-400 font-medium">
+                    <span>Gốc: {calculation.principalPct.toFixed(1)}%</span>
+                    <span className="text-emerald-400">Lãi: {calculation.interestPct.toFixed(1)}%</span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-slate-700 overflow-hidden flex">
+                    <div style={{ width: `${calculation.principalPct}%` }} className="bg-emerald-600 transition-all duration-300" />
+                    <div style={{ width: `${calculation.interestPct}%` }} className="bg-teal-400 transition-all duration-300" />
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/60 text-xs">
                   <div>
                     <span className="text-slate-400 block font-medium">Lãi trung bình / tháng</span>
@@ -360,6 +377,18 @@ export function HeroSearchWidget() {
                   <div className="mt-0.5 text-2xl md:text-3xl font-black text-emerald-400 tracking-tight">
                     {formatVNDFull(calculation.firstMonthTotal!)}
                     <span className="text-xs font-normal text-slate-400 ml-1">/tháng</span>
+                  </div>
+                </div>
+
+                {/* Progress breakdown bar */}
+                <div className="space-y-1 pt-1">
+                  <div className="flex justify-between text-[10px] text-slate-400 font-medium">
+                    <span>Tiền gốc vay: {calculation.principalPct.toFixed(1)}%</span>
+                    <span className="text-teal-300">Tổng tiền lãi: {calculation.interestPct.toFixed(1)}%</span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-slate-700 overflow-hidden flex">
+                    <div style={{ width: `${calculation.principalPct}%` }} className="bg-emerald-500 transition-all duration-300" />
+                    <div style={{ width: `${calculation.interestPct}%` }} className="bg-amber-400 transition-all duration-300" />
                   </div>
                 </div>
 
@@ -394,4 +423,3 @@ export function HeroSearchWidget() {
     </div>
   );
 }
-

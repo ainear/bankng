@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -58,35 +59,65 @@ const NAV_ITEMS = [
 
 export function BankerSidebar() {
   const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-slate-200/80 bg-white/95 backdrop-blur-md z-20">
-      {/* Logo & Brand Header */}
-      <div className="flex h-16 items-center gap-3 border-b border-slate-100 px-6">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-md shadow-emerald-700/20 font-black text-base">
-          B
-        </div>
-        <div>
-          <div className="text-base font-extrabold text-slate-900 tracking-tight flex items-center gap-1.5">
-            <span>Bankng</span>
-            <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">PRO</span>
+    <>
+      {/* Mobile Top Bar */}
+      <div className="flex h-16 items-center justify-between border-b border-emerald-500/15 bg-white/90 px-4 backdrop-blur-md lg:hidden sticky top-0 z-30">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 font-black text-white text-sm shadow-sm">
+            B
           </div>
-          <div className="text-[11px] font-medium text-slate-500">Banker Portal 2026</div>
+          <div>
+            <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1">
+              <span>Bankng</span>
+              <span className="rounded bg-emerald-500/10 px-1 text-[9px] font-bold text-emerald-800">PRO</span>
+            </div>
+            <div className="text-[10px] text-slate-500">Banker CRM 2026</div>
+          </div>
         </div>
+
+        <button
+          onClick={() => setMobileOpen(!mobileOpen)}
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 active:scale-95"
+        >
+          {mobileOpen ? "✕" : "☰"}
+        </button>
       </div>
 
-      {/* Navigation Links */}
-      <nav className="flex-1 overflow-y-auto px-4 py-5">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">
-          Quản trị Chuyên viên
+      {/* Desktop & Drawer Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-emerald-500/15 bg-white/95 backdrop-blur-xl transition-transform duration-300 lg:static lg:translate-x-0 ${
+          mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
+        }`}
+      >
+        {/* Logo & Brand Header */}
+        <div className="flex h-16 items-center gap-3 border-b border-slate-100 px-6">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-md shadow-emerald-700/20 font-black text-base">
+            B
+          </div>
+          <div>
+            <div className="text-base font-extrabold text-slate-900 tracking-tight flex items-center gap-1.5">
+              <span>Bankng</span>
+              <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-500/20">PRO</span>
+            </div>
+            <div className="text-[11px] font-medium text-slate-500">Banker Portal 2026</div>
+          </div>
         </div>
-        <div className="space-y-1">
+
+        {/* Navigation Links */}
+        <nav className="flex-1 overflow-y-auto px-4 py-5 space-y-1">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">
+            Quản trị Chuyên viên
+          </div>
           {NAV_ITEMS.map((item) => {
             const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-150 ${
                   isActive
                     ? "bg-emerald-50 text-emerald-800 shadow-xs border border-emerald-200/60 font-bold"
@@ -98,27 +129,49 @@ export function BankerSidebar() {
               </Link>
             );
           })}
-        </div>
-      </nav>
+        </nav>
 
-      {/* Footer User & Public Link */}
-      <div className="border-t border-slate-100 p-4 space-y-2">
-        <a
-          href="http://localhost:3000"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition-colors"
-        >
-          <div className="flex items-center gap-2">
-            <span>🌐</span>
-            <span>Mở trang So sánh</span>
+        {/* Footer User & Public Link */}
+        <div className="border-t border-slate-100 p-4 space-y-2.5">
+          {/* Demo Account Info Box */}
+          <div className="rounded-xl bg-emerald-50/60 p-2.5 border border-emerald-500/15 text-[11px]">
+            <div className="font-bold text-emerald-900 flex items-center gap-1">
+              <span>🛡️</span>
+              <span>Tài khoản Demo VIP:</span>
+            </div>
+            <div className="text-slate-600 font-mono mt-1 truncate">
+              nguyenvana@vietcombank.com.vn
+            </div>
+            <div className="text-slate-500 text-[10px] mt-0.5">
+              Pass: <span className="font-mono text-emerald-800 font-bold">Demo@Banker2026!</span>
+            </div>
           </div>
-          <span>↗</span>
-        </a>
-        <div className="text-[10px] text-slate-400 text-center pt-1">
-          Bankng Platform v2.6 • Singapore Prod
+
+          <a
+            href="https://bankng-prod.vercel.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <span>🌐</span>
+              <span>Trang So sánh Lãi suất</span>
+            </div>
+            <span>↗</span>
+          </a>
+          <div className="text-[10px] text-slate-400 text-center pt-0.5">
+            Bankng Platform v2.6 • Singapore Prod
+          </div>
         </div>
-      </div>
-    </aside>
+      </aside>
+
+      {/* Mobile Backdrop */}
+      {mobileOpen && (
+        <div
+          onClick={() => setMobileOpen(false)}
+          className="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-xs lg:hidden"
+        />
+      )}
+    </>
   );
 }
