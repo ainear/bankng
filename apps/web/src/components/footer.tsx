@@ -10,12 +10,13 @@ const productLinks = [
 ];
 
 const quickLinks = [
+  { label: "Bảng lãi suất", href: "/lai-suat" },
   { label: "Công cụ tính", href: "/cong-cu-tinh" },
   { label: "Tin tức", href: "/tin-tuc" },
   { label: "Sản phẩm cộng đồng", href: "/san-pham-cong-dong" },
   { label: "Thuật ngữ ngân hàng", href: "/thuat-ngu" },
   { label: "Nhân viên Ngân hàng", href: "/danh-sach-bankers" },
-  { label: "Khảo sát Banker", href: "/banker/survey" },
+  { label: "Đăng ký Banker", href: "/banker/dang-ky" },
 ];
 
 export function Footer() {

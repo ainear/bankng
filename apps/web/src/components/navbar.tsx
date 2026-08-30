@@ -94,10 +94,11 @@ const navItems: NavItem[] = [
       },
     ],
   },
+  { label: "Lãi suất", href: "/lai-suat" },
   { label: "Công cụ", href: "/cong-cu-tinh" },
+  { label: "Bankers", href: "/danh-sach-bankers" },
   { label: "Tin tức", href: "/tin-tuc" },
   { label: "Sản phẩm cộng đồng", href: "/san-pham-cong-dong" },
-  { label: "Nhân viên Ngân hàng", href: "/danh-sach-bankers" },
   { label: "Thuật ngữ", href: "/thuat-ngu" },
 ];
 
