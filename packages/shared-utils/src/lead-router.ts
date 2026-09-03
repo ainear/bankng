@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export function normalizePhoneNumber(phone: string): string {
   // Remove all non-digit characters
   const cleaned = phone.replace(/\D/g, "");
@@ -11,9 +10,34 @@ export function normalizePhoneNumber(phone: string): string {
   return cleaned;
 }
 
+export type PrismaLike = {
+  banker: {
+    findMany: (args: {
+      where: {
+        isVerified?: boolean;
+        isActive?: boolean;
+        provinceCode?: string;
+      };
+      select: {
+        id: boolean;
+        userId: boolean;
+        specialties: boolean;
+      };
+    }) => Promise<Array<{ id: string; userId: string; specialties: string | null }>>;
+  };
+  lead: {
+    count: (args: {
+      where: {
+        assignedToId?: string;
+        status?: { in: string[] };
+      };
+    }) => Promise<number>;
+  };
+};
+
 export async function routeLeadToBanker(
   leadData: { provinceCode: string | null; contextType: string },
-  prisma: any
+  prisma: PrismaLike
 ): Promise<string | null> {
   if (!leadData.provinceCode) return null;
 
@@ -33,9 +57,9 @@ export async function routeLeadToBanker(
     });
 
     // Filter bankers who have the contextType in their specialties
-    const qualifiedBankers = bankers.filter((banker: any) => {
+    const qualifiedBankers = bankers.filter((banker) => {
       if (!banker.specialties) return false;
-      const specs = banker.specialties.split(",");
+      const specs = banker.specialties.split(",").map((s) => s.trim());
       return specs.includes(leadData.contextType);
     });
 
@@ -44,7 +68,7 @@ export async function routeLeadToBanker(
     }
 
     // Get active/pending leads count for each qualified banker user to implement Round-Robin
-    const bankerUserIds = qualifiedBankers.map((b: any) => b.userId);
+    const bankerUserIds = qualifiedBankers.map((b) => b.userId);
     
     // Count active leads (new or contacted) assigned to each banker
     const leadsCounts = await Promise.all(

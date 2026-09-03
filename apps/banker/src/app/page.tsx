@@ -1,39 +1,17 @@
 import { prisma } from "@bankng/db";
 import Link from "next/link";
+import { requireBankerSession } from "@/modules/auth/server/session";
 
 export const dynamic = "force-dynamic";
 
-async function getDashboardData() {
+async function getDashboardData(userId: string) {
   try {
-    const bankerEmail = process.env.BANKER_EMAIL ?? "banker@bankng.local";
-    const user = await prisma.user.findFirst({
-      where: { 
-        OR: [
-          { email: bankerEmail },
-          { email: "banker.tpbank@bankng.vn" },
-          { email: "banker@bankng.vn" }
-        ]
-      },
-      include: {
-        profile: true,
-        bankerProfile: {
-          include: {
-            bank: { select: { name: true, shortName: true, slug: true, logoUrl: true } },
-          },
-        },
-      },
-    });
-
-    if (!user?.bankerProfile) {
-      return { user, banker: null, leadStats: null, recentLeads: [] };
-    }
-
     const [totalLeads, newLeads, contactedLeads, recentLeads] = await Promise.all([
-      prisma.lead.count({ where: { assignedToId: user.id } }),
-      prisma.lead.count({ where: { assignedToId: user.id, status: "new" } }),
-      prisma.lead.count({ where: { assignedToId: user.id, status: "contacted" } }),
+      prisma.lead.count({ where: { assignedToId: userId } }),
+      prisma.lead.count({ where: { assignedToId: userId, status: "new" } }),
+      prisma.lead.count({ where: { assignedToId: userId, status: "contacted" } }),
       prisma.lead.findMany({
-        where: { assignedToId: user.id },
+        where: { assignedToId: userId },
         orderBy: { createdAt: "desc" },
         take: 5,
         select: {
@@ -48,13 +26,11 @@ async function getDashboardData() {
     ]);
 
     return {
-      user,
-      banker: user.bankerProfile,
       leadStats: { totalLeads, newLeads, contactedLeads },
       recentLeads,
     };
   } catch {
-    return { user: null, banker: null, leadStats: null, recentLeads: [] };
+    return { leadStats: null, recentLeads: [] };
   }
 }
 
@@ -76,7 +52,9 @@ function formatDate(date: Date) {
 }
 
 export default async function BankerHomePage() {
-  const { user, banker, leadStats, recentLeads } = await getDashboardData();
+  const session = await requireBankerSession();
+  const { user, banker } = session;
+  const { leadStats, recentLeads } = await getDashboardData(user.id);
 
   const checklist = {
     profile: !!(banker?.title && banker?.bio && banker?.phonePublic && banker?.specialties),

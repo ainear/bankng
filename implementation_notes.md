@@ -1,4 +1,4 @@
-# Phase 14 Implementation Notes: Hyper-Premium Fintech UI & Portal Elevation
+# Phase 15 Implementation Notes: Security Hardening, Banker Auth & Anti-Spam Rate Limiting
 
 **Dự án:** Bankng (Fintech Rate Comparison & Banker Lead Platform)  
 **Ngày thực hiện:** 30/08/2026  
@@ -9,23 +9,26 @@
 
 ## 1. Unspecified & Implicit Decisions
 
-1. **Tailwind CSS v4 & PostCSS Configuration:**
-   - Cài đặt `@tailwindcss/postcss`, `postcss`, và `tailwindcss` v4 cho cả `apps/admin` và `apps/banker`.
-   - Tạo file `globals.css` độc lập cho cả hai app, kế thừa `@import "tailwindcss"` và `@import "@bankng/ui/styles.css"`, kèm theo bộ biến màu CSS (`--bankng-primary`, `--bankng-primary-glow`, `--bankng-background`) và các utility class Glassmorphism (`.glass-panel`, `.glass-panel-elevated`, `.custom-scrollbar`).
-2. **1-Click Demo Credential Helper Box:**
-   - Tích hợp sẵn tại Admin Login (`apps/admin/src/app/login/login-form-client.tsx`) để tự động điền `admin@bankng.local` / `1km1PaAtPIc/8jd5AlzjWt08` với một nút chạm duy nhất.
-   - Thêm hộp ghi nhớ thông tin tài khoản Banker VIP (`nguyenvana@vietcombank.com.vn` / `Demo@Banker2026!`) ngay chân sidebar của Banker Portal.
-3. **World-Class Hyper-Premium Homepage UI (`apps/web`):**
-   - **Hero Section:** Bố cục chiều sâu 3D với 2 luồng ánh sáng Emerald/Teal bokeh, badge động `🚀 Nền tảng so sánh tài chính AI 2026`.
-   - **Interactive Calculator Widget:** Trực quan hóa tỷ lệ Gốc vs Lãi bằng thanh tiến trình đa sắc tức thì theo thời gian thực khi kéo trượt thanh tiền và kỳ hạn.
-   - **VIP Banker Spotlight Showcase:** Component `VipBankerShowcase` lọc theo tỉnh thành lớn (TP.HCM, Hà Nội, Đà Nẵng), hiển thị avatar 3D ring, huy hiệu VIP, rating và nút kết nối chuyên viên trực tiếp.
-   - **Trust Proof & SEO FAQ Accordion:** Khối số liệu tăng trưởng và bộ câu hỏi thường gặp có accordion đóng mở mượt mà.
+1. **Dedicated Banker Session Token Architecture (`@bankng/auth`):**
+   - Xây dựng module `banker-session.ts` trong `@bankng/auth` với thuật toán HMAC-SHA256 bảo vệ session cookie `bankng_banker_session`.
+   - Cung cấp cơ chế `createBankerSessionToken`, `verifyBankerSessionToken`, `parseBankerSessionToken` với timestamp expiration (7 ngày).
+2. **Banker Portal Authentication Layer (`apps/banker`):**
+   - Loại bỏ hoàn toàn fallback tĩnh `BANKER_EMAIL ?? "banker@bankng.local"`.
+   - Tạo server session utility `requireBankerSession()` và `getBankerSession()`, tự động redirect về `/login` nếu phiên đăng nhập không hợp lệ hoặc tài khoản không gắn `bankerProfile`.
+   - Tạo trang đăng nhập chuyên viên `/login` chuẩn Emerald Glassmorphism với bộ 1-Click Quick-Fill hỗ trợ 3 tài khoản Banker VIP Demo (TPBank, Vietcombank, Techcombank).
+   - Tích hợp nút Đăng xuất an toàn trên Sidebar, bảo vệ toàn bộ các server actions (`updateBankerLeadStatusAction`, `claimBankerLeadAction`, `updateProfileAction`, `saveVerificationDocumentAction`, `mockAdminApprovalAction`).
+3. **Sliding-Window IP Rate Limiter (`@bankng/shared-utils`):**
+   - Xây dựng `rate-limiter.ts` với cấu trúc in-memory sliding window, tự động dọn dẹp stale records định kỳ.
+   - Áp dụng vào Server Actions nộp Lead (`apps/web/src/app/actions/leads.ts`: max 5 submissions / IP / 10 phút) và đăng ký Banker (`apps/web/src/app/actions/banker-registration.ts`: max 3 submissions / IP / 10 phút).
+4. **Linter & Type Safety Polish:**
+   - Xóa `unused eslint-disable directive` trong `packages/shared-utils/src/lead-router.ts`.
+   - Định nghĩa `PrismaLike` type rõ ràng cho hàm `routeLeadToBanker` thay vì sử dụng `any`.
 
 ---
 
 ## 2. Deviations from Specification
 
-- Không có sai lệch so với yêu cầu ban đầu. Toàn bộ 3 đầu việc chính đều được hoàn thành xuất sắc 100%.
+- Không có sai lệch. Tất cả các điểm bảo mật, auth gap và linter warning được xử lý triệt để và an toàn.
 
 ---
 
@@ -33,14 +36,14 @@
 
 | Giải pháp cân nhắc | Lựa chọn thực tế | Lý do lựa chọn |
 |---|---|---|
-| Dùng chung 1 bundle CSS tĩnh cho toàn monorepo | Cấu hình PostCSS riêng cho từng App | Đảm bảo Tailwind v4 quét được toàn bộ JSX class mới viết trong app mà không cần build lại `@bankng/ui`. |
-| Nhúng toàn bộ thư viện Chart.js cồng kềnh vào Homepage | Dùng CSS & SVG native progress breakdown | Giữ dung lượng First Load JS ở mức cực nhẹ (~124 kB) và đạt điểm Core Web Vitals tuyệt đối. |
+| Dùng chung Cookie Admin cho cả Banker | Tách riêng `bankng_banker_session` cookie | Phân tách ranh giới bảo mật (Principle of Least Privilege), tránh xung đột session khi một user mở đồng thời Backoffice Admin và Banker Portal trên cùng trình duyệt. |
+| Yêu cầu Redis bên ngoài cho Rate Limiting | In-Memory Sliding Window trong `@bankng/shared-utils` | Zero-dependency, khởi chạy nhanh và không phụ thuộc vào hạ tầng bên ngoài trong giai đoạn này, có sẵn seam để cắm Redis/Upstash khi scale. |
 
 ---
 
 ## 4. Verification Evidence
 
 - `pnpm typecheck`: **12/12 packages PASSED** (0 errors).
-- `pnpm lint`: **13/13 packages PASSED** (0 errors).
-- `pnpm test`: **13/13 test suites PASSED** (100% tests pass).
+- `pnpm lint`: **13/13 packages PASSED** (0 errors, 0 warnings).
+- `pnpm test`: **13/13 test suites PASSED** (54/54 tests passed).
 - `pnpm build`: **12/12 packages build PASSED**, 134 SSG Pages pre-rendered hoàn hảo.

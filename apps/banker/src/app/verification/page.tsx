@@ -1,29 +1,11 @@
-import { prisma } from "@bankng/db";
 import { VerificationClient } from "./verification-client";
+import { requireBankerSession } from "@/modules/auth/server/session";
 
 export const dynamic = "force-dynamic";
 
-async function getVerificationStatus() {
-  try {
-    const bankerEmail = process.env.BANKER_EMAIL ?? "banker@bankng.local";
-    const user = await prisma.user.findUnique({
-      where: { email: bankerEmail },
-      include: {
-        bankerProfile: {
-          include: {
-            bank: { select: { name: true } },
-          },
-        },
-      },
-    });
-    return user?.bankerProfile ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export default async function VerificationPage() {
-  const banker = await getVerificationStatus();
+  const session = await requireBankerSession();
+  const banker = session.banker;
 
   return (
     <div className="p-6 lg:p-8 max-w-4xl">

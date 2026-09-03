@@ -1,6 +1,8 @@
 "use server";
 
 import { prisma } from "@bankng/db";
+import { checkRateLimit } from "@bankng/shared-utils";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 export type LeadFormState = {
@@ -13,6 +15,26 @@ export async function submitLead(
   prevState: LeadFormState,
   formData: FormData
 ): Promise<LeadFormState> {
+  // IP Rate limiting (Max 5 leads per 10 minutes per IP)
+  const headerList = await headers();
+  const clientIp =
+    headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    headerList.get("x-real-ip") ||
+    "127.0.0.1";
+
+  const rateCheck = checkRateLimit({
+    key: `lead-submit:${clientIp}`,
+    limit: 5,
+    windowMs: 10 * 60 * 1000,
+  });
+
+  if (!rateCheck.success) {
+    return {
+      success: false,
+      message: "Bạn đã gửi quá nhiều yêu cầu liên tiếp. Vui lòng thử lại sau ít phút.",
+    };
+  }
+
   const name = formData.get("name") as string;
   const phone = formData.get("phone") as string;
   const email = formData.get("email") as string | null;

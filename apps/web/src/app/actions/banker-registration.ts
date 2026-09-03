@@ -1,6 +1,8 @@
 "use server";
 
 import { prisma } from "@bankng/db";
+import { checkRateLimit } from "@bankng/shared-utils";
+import { headers } from "next/headers";
 
 export type BankerRegistrationState = {
   success: boolean;
@@ -12,6 +14,26 @@ export async function submitBankerRegistration(
   prevState: BankerRegistrationState,
   formData: FormData
 ): Promise<BankerRegistrationState> {
+  // IP Rate limiting (Max 3 registrations per 10 minutes per IP)
+  const headerList = await headers();
+  const clientIp =
+    headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    headerList.get("x-real-ip") ||
+    "127.0.0.1";
+
+  const rateCheck = checkRateLimit({
+    key: `banker-reg:${clientIp}`,
+    limit: 3,
+    windowMs: 10 * 60 * 1000,
+  });
+
+  if (!rateCheck.success) {
+    return {
+      success: false,
+      message: "Bạn đã gửi quá nhiều yêu cầu đăng ký liên tiếp. Vui lòng thử lại sau ít phút.",
+    };
+  }
+
   const email = formData.get("email") as string;
   const phone = formData.get("phone") as string;
   const fullName = formData.get("fullName") as string;

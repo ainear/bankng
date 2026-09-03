@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@bankng/auth": "workspace:*",
+    "@bankng/db": "workspace:*",
     "@bankng/shared-utils": "workspace:*",
     "@bankng/ui": "workspace:*",
     "next": "^15.5.9",

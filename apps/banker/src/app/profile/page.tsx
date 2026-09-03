@@ -1,27 +1,8 @@
 import { prisma } from "@bankng/db";
 import { ProfileForm } from "./profile-form";
+import { requireBankerSession } from "@/modules/auth/server/session";
 
 export const dynamic = "force-dynamic";
-
-async function getBankerProfile() {
-  try {
-    const bankerEmail = process.env.BANKER_EMAIL ?? "banker@bankng.local";
-    const user = await prisma.user.findUnique({
-      where: { email: bankerEmail },
-      include: {
-        profile: true,
-        bankerProfile: {
-          include: {
-            bank: { select: { name: true, slug: true } },
-          },
-        },
-      },
-    });
-    return user;
-  } catch {
-    return null;
-  }
-}
 
 async function getActiveBanks() {
   try {
@@ -57,8 +38,9 @@ const SPECIALTY_LABELS: Record<string, string> = {
 };
 
 export default async function ProfilePage() {
-  const user = await getBankerProfile();
-  const banker = user?.bankerProfile;
+  const session = await requireBankerSession();
+  const user = session.user;
+  const banker = session.banker;
   const banks = await getActiveBanks();
 
   return (

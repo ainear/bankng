@@ -2,6 +2,8 @@ import { prisma } from "@bankng/db";
 import { Prisma } from "@bankng/db";
 import { updateBankerLeadStatusAction, claimBankerLeadAction } from "./actions";
 
+import { requireBankerSession } from "@/modules/auth/server/session";
+
 export const dynamic = "force-dynamic";
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string }> = {
@@ -62,33 +64,18 @@ export default async function BankerLeadsPage({
   searchParams?: Promise<{ feedback?: string; status?: string; tab?: string; province?: string }>;
 }) {
   const params = searchParams ? await searchParams : {};
-  const bankerEmail = process.env.BANKER_EMAIL ?? "banker@bankng.local";
+  const session = await requireBankerSession();
+  const banker = session.user;
+  const bankerProvinceCode = session.banker.provinceCode || null;
   const activeTab = params.tab ?? "my-leads";
   const activeProvince = params.province ?? "all";
   const activeStatus = params.status ?? "all";
 
   let leads: LeadWithHistory[] = [];
   let marketplaceLeads: LeadWithHistory[] = [];
-  let banker = null;
-  let bankerProvinceCode: string | null = null;
 
   try {
-    banker = await prisma.user.findUnique({
-      where: { email: bankerEmail },
-      select: {
-        id: true,
-        email: true,
-        bankerProfile: {
-          select: {
-            provinceCode: true,
-          },
-        },
-      },
-    });
-
     if (banker) {
-      bankerProvinceCode = banker.bankerProfile?.provinceCode || null;
-
       // 1. Fetch Banker's assigned leads
       const statusFilter = activeStatus !== "all" ? { status: activeStatus } : {};
       leads = await prisma.lead.findMany({

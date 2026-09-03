@@ -2,9 +2,11 @@
 
 import { prisma } from "@bankng/db";
 import { revalidatePath } from "next/cache";
+import { requireBankerSession } from "@/modules/auth/server/session";
 
 export async function saveVerificationDocumentAction(formData: FormData) {
-  const bankerEmail = process.env.BANKER_EMAIL ?? "banker@bankng.local";
+  const session = await requireBankerSession();
+  const user = session.user;
   const docType = formData.get("docType") as string;
   const file = formData.get("file") as File;
 
@@ -13,9 +15,6 @@ export async function saveVerificationDocumentAction(formData: FormData) {
   }
 
   try {
-    const user = await prisma.user.findUnique({ where: { email: bankerEmail } });
-    if (!user) return { success: false, message: "Không tìm thấy tài khoản." };
-
     // Convert file to Base64 to simulate cloud/local file storage in DB
     const buffer = Buffer.from(await file.arrayBuffer());
     const base64Data = buffer.toString("base64");
@@ -47,12 +46,10 @@ export async function saveVerificationDocumentAction(formData: FormData) {
 }
 
 export async function mockAdminApprovalAction(isVerified: boolean) {
-  const bankerEmail = process.env.BANKER_EMAIL ?? "banker@bankng.local";
+  const session = await requireBankerSession();
+  const user = session.user;
 
   try {
-    const user = await prisma.user.findUnique({ where: { email: bankerEmail } });
-    if (!user) return { success: false, message: "Không tìm thấy tài khoản." };
-
     await prisma.banker.update({
       where: { userId: user.id },
       data: { isVerified },

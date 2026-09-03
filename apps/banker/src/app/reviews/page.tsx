@@ -1,33 +1,17 @@
 import { prisma } from "@bankng/db";
+import { requireBankerSession } from "@/modules/auth/server/session";
 
 export const dynamic = "force-dynamic";
 
-async function getBankerReviews() {
+async function getBankerReviews(bankerId: string) {
   try {
-    const bankerEmail = process.env.BANKER_EMAIL ?? "banker@bankng.local";
-    const user = await prisma.user.findFirst({
-      where: { 
-        OR: [
-          { email: bankerEmail },
-          { email: "banker.tpbank@bankng.vn" },
-          { email: "banker@bankng.vn" }
-        ]
-      },
-      include: {
-        bankerProfile: {
-          include: {
-            reviews: {
-              orderBy: { createdAt: "desc" },
-              take: 20,
-            },
-          },
-        },
-      },
+    return await prisma.bankerReview.findMany({
+      where: { bankerId },
+      orderBy: { createdAt: "desc" },
+      take: 20,
     });
-
-    return user?.bankerProfile ?? null;
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -40,8 +24,9 @@ function formatDate(date: Date) {
 }
 
 export default async function ReviewsPage() {
-  const banker = await getBankerReviews();
-  const reviews = banker?.reviews ?? [];
+  const session = await requireBankerSession();
+  const banker = session.banker;
+  const reviews = await getBankerReviews(banker.id);
   const rating = Number(banker?.rating ?? 5.0);
   const reviewCount = banker?.reviewCount ?? reviews.length;
 
@@ -61,74 +46,67 @@ export default async function ReviewsPage() {
         </p>
       </div>
 
-      {/* Summary Score Card */}
-      <div className="glass-panel-elevated rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-8 border border-slate-200/80">
-        <div className="text-center sm:text-left sm:border-r sm:border-slate-200 sm:pr-10 shrink-0">
-          <div className="text-5xl font-black text-emerald-700 tracking-tight">
-            {rating > 0 ? rating.toFixed(1) : "5.0"}
+      {/* Overview Rating Hero Card */}
+      <div className="glass-panel-elevated rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-emerald-500/25">
+        <div className="flex items-center gap-6">
+          <div className="flex flex-col items-center justify-center h-28 w-28 rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-700 to-emerald-800 text-white shadow-xl shadow-emerald-700/20">
+            <span className="text-4xl font-black">{rating.toFixed(1)}</span>
+            <div className="flex text-amber-300 text-xs mt-1">★★★★★</div>
           </div>
-          <div className="mt-1 flex items-center justify-center sm:justify-start gap-1 text-amber-500 text-lg">
-            {"★".repeat(5)}
-          </div>
-          <div className="mt-1 text-xs text-slate-500">
-            Dựa trên <strong>{reviewCount || 1}</strong> lượt đánh giá
-          </div>
-        </div>
-
-        <div className="flex-1 w-full space-y-2 text-xs">
-          <div className="flex items-center gap-3">
-            <span className="w-12 font-bold text-slate-700">5 sao</span>
-            <div className="h-2.5 flex-1 rounded-full bg-slate-100 overflow-hidden">
-              <div className="h-full bg-emerald-600 rounded-full w-[95%]"></div>
+          <div>
+            <div className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>Hạng Đánh Giá Xuất Sắc</span>
+              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-800 border border-emerald-500/20">
+                TOP 5%
+              </span>
             </div>
-            <span className="w-8 text-right font-medium text-slate-500">95%</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="w-12 font-bold text-slate-700">4 sao</span>
-            <div className="h-2.5 flex-1 rounded-full bg-slate-100 overflow-hidden">
-              <div className="h-full bg-teal-500 rounded-full w-[5%]"></div>
+            <p className="text-xs text-slate-500 mt-1 max-w-md">
+              Dựa trên <strong>{reviewCount}</strong> lượt khách hàng đã phản hồi sau khi tư vấn vay mua nhà, vay tiêu dùng và gửi tiết kiệm.
+            </p>
+            <div className="mt-3 flex items-center gap-4 text-xs text-slate-600 font-medium">
+              <span className="flex items-center gap-1">✓ 100% Khách hàng hài lòng</span>
+              <span className="flex items-center gap-1">⚡ Phản hồi trong 15p</span>
             </div>
-            <span className="w-8 text-right font-medium text-slate-500">5%</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="w-12 font-bold text-slate-700">3 sao</span>
-            <div className="h-2.5 flex-1 rounded-full bg-slate-100 overflow-hidden">
-              <div className="h-full bg-amber-400 rounded-full w-[0%]"></div>
-            </div>
-            <span className="w-8 text-right font-medium text-slate-500">0%</span>
           </div>
         </div>
       </div>
 
       {/* Reviews List */}
-      <div className="space-y-4">
-        <h2 className="text-lg font-bold text-slate-900">Chi Tiết Nhận Xét Gần Đây</h2>
-        
+      <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <h2 className="text-lg font-bold text-slate-900">Chi Tiết Đánh Giá Từ Khách Hàng</h2>
+          <span className="text-xs text-slate-500 font-medium">{reviews.length} nhận xét mới nhất</span>
+        </div>
+
         {reviews.length === 0 ? (
-          <div className="glass-panel rounded-2xl p-6 text-center text-slate-500 text-sm">
-            Chưa có đánh giá nào từ khách hàng. Sau khi bạn hỗ trợ giải ngân thành công, đánh giá của khách hàng sẽ được ghi nhận tại đây.
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-12 text-center space-y-3">
+            <div className="text-4xl">🌟</div>
+            <div className="text-base font-bold text-slate-800">Chưa có đánh giá nào</div>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              Khi khách hàng hoàn tất tư vấn qua các lead được gán, họ sẽ nhận được tin nhắn đánh giá sao và phản hồi hiển thị tại đây.
+            </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {reviews.map((r) => (
-              <div key={r.id} className="glass-panel rounded-2xl p-5 space-y-2">
+              <div
+                key={r.id}
+                className="rounded-2xl border border-slate-200/80 bg-white/70 p-5 hover:border-emerald-500/30 transition-all space-y-2"
+              >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="flex text-amber-500 text-sm">
-                      {"★".repeat(r.rating)}
+                    <div className="flex text-amber-400 text-sm">
+                      {"★".repeat(r.rating) + "☆".repeat(Math.max(0, 5 - r.rating))}
                     </div>
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">
-                      Đã giải ngân hồ sơ
-                    </span>
+                    <span className="text-xs font-bold text-slate-800">{r.rating}.0 / 5.0</span>
                   </div>
-                  <span className="text-xs text-slate-400">{formatDate(r.createdAt)}</span>
+                  <span className="text-[11px] text-slate-400">{formatDate(r.createdAt)}</span>
                 </div>
-                <p className="text-sm text-slate-700 leading-relaxed italic">
-                  "{r.comment || "Chuyên viên tư vấn rất tận tâm, giải thích rõ ràng các biểu phí và hồ sơ vay được xử lý cực kỳ nhanh chóng."}"
-                </p>
-                <div className="text-xs text-slate-400 font-medium">
-                  Khách hàng ẩn danh (Xác thực bởi Bankng)
-                </div>
+                {r.comment && (
+                  <p className="text-xs text-slate-600 leading-relaxed italic">
+                    &ldquo;{r.comment}&rdquo;
+                  </p>
+                )}
               </div>
             ))}
           </div>

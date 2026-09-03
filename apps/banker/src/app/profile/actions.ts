@@ -2,9 +2,11 @@
 
 import { prisma } from "@bankng/db";
 import { revalidatePath } from "next/cache";
+import { requireBankerSession } from "@/modules/auth/server/session";
 
 export async function updateProfileAction(formData: FormData) {
-  const bankerEmail = process.env.BANKER_EMAIL ?? "banker@bankng.local";
+  const session = await requireBankerSession();
+  const user = session.user;
 
   const title = formData.get("title") as string;
   const bio = formData.get("bio") as string;
@@ -15,9 +17,6 @@ export async function updateProfileAction(formData: FormData) {
   const specialties = formData.get("specialties") as string;
 
   try {
-    const user = await prisma.user.findUnique({ where: { email: bankerEmail } });
-    if (!user) return { success: false, message: "Không tìm thấy tài khoản." };
-
     await prisma.banker.update({
       where: { userId: user.id },
       data: {

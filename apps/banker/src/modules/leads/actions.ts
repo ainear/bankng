@@ -3,20 +3,11 @@
 import { prisma } from "@bankng/db";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-
-function getBankerEmail() {
-  return process.env.BANKER_EMAIL ?? "banker@bankng.local";
-}
+import { requireBankerSession } from "@/modules/auth/server/session";
 
 export async function updateBankerLeadStatusAction(formData: FormData) {
-  const banker = await prisma.user.findUnique({
-    where: { email: getBankerEmail() },
-    select: { id: true }
-  });
-
-  if (!banker) {
-    throw new Error("Banker not found");
-  }
+  const session = await requireBankerSession();
+  const bankerUser = session.user;
 
   const id = String(formData.get("id"));
   const nextStatus = String(formData.get("status"));
@@ -25,7 +16,7 @@ export async function updateBankerLeadStatusAction(formData: FormData) {
   const existingLead = await prisma.lead.findFirst({
     where: {
       id,
-      assignedToId: banker.id
+      assignedToId: bankerUser.id
     },
     select: {
       id: true,
@@ -49,7 +40,7 @@ export async function updateBankerLeadStatusAction(formData: FormData) {
     await tx.leadStatusHistory.create({
       data: {
         leadId: id,
-        actorId: banker.id,
+        actorId: bankerUser.id,
         fromStatus: existingLead.status,
         toStatus: nextStatus,
         note: note || null
@@ -62,14 +53,8 @@ export async function updateBankerLeadStatusAction(formData: FormData) {
 }
 
 export async function claimBankerLeadAction(formData: FormData) {
-  const banker = await prisma.user.findUnique({
-    where: { email: getBankerEmail() },
-    select: { id: true }
-  });
-
-  if (!banker) {
-    throw new Error("Banker not found");
-  }
+  const session = await requireBankerSession();
+  const bankerUser = session.user;
 
   const id = String(formData.get("id"));
 
@@ -92,7 +77,7 @@ export async function claimBankerLeadAction(formData: FormData) {
     await tx.lead.update({
       where: { id },
       data: {
-        assignedToId: banker.id,
+        assignedToId: bankerUser.id,
         status: "new"
       }
     });
@@ -100,7 +85,7 @@ export async function claimBankerLeadAction(formData: FormData) {
     await tx.leadStatusHistory.create({
       data: {
         leadId: id,
-        actorId: banker.id,
+        actorId: bankerUser.id,
         fromStatus: existingLead.status,
         toStatus: "new",
         note: "Nhân viên tư vấn chủ động nhận lead từ sàn"

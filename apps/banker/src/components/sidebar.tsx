@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { logoutBankerAction } from "@/modules/auth/actions";
 
 const NAV_ITEMS = [
   {
@@ -60,6 +61,11 @@ const NAV_ITEMS = [
 export function BankerSidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // If on login page, hide sidebar
+  if (pathname === "/login") {
+    return null;
+  }
 
   return (
     <>
@@ -131,21 +137,20 @@ export function BankerSidebar() {
           })}
         </nav>
 
-        {/* Footer User & Public Link */}
+        {/* Footer User & Logout Form */}
         <div className="border-t border-slate-100 p-4 space-y-2.5">
-          {/* Demo Account Info Box */}
-          <div className="rounded-xl bg-emerald-50/60 p-2.5 border border-emerald-500/15 text-[11px]">
-            <div className="font-bold text-emerald-900 flex items-center gap-1">
-              <span>🛡️</span>
-              <span>Tài khoản Demo VIP:</span>
-            </div>
-            <div className="text-slate-600 font-mono mt-1 truncate">
-              nguyenvana@vietcombank.com.vn
-            </div>
-            <div className="text-slate-500 text-[10px] mt-0.5">
-              Pass: <span className="font-mono text-emerald-800 font-bold">Demo@Banker2026!</span>
-            </div>
-          </div>
+          <form action={logoutBankerAction}>
+            <button
+              type="submit"
+              className="w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 hover:text-rose-800 transition-colors cursor-pointer border border-rose-200/50"
+            >
+              <div className="flex items-center gap-2">
+                <span>🚪</span>
+                <span>Đăng xuất Tài khoản</span>
+              </div>
+              <span>→</span>
+            </button>
+          </form>
 
           <a
             href="https://bankng-prod.vercel.app"
@@ -160,7 +165,7 @@ export function BankerSidebar() {
             <span>↗</span>
           </a>
           <div className="text-[10px] text-slate-400 text-center pt-0.5">
-            Bankng Platform v2.6 • Singapore Prod
+            Bankng Platform v2.6 • Bảo mật Session
           </div>
         </div>
       </aside>
