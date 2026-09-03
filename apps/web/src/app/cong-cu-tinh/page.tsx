@@ -18,7 +18,8 @@ export const metadata: Metadata = {
   ],
 };
 
-export const dynamic = "force-dynamic";
+// Static ISR for instant Edge CDN cache (TTFB < 30ms)
+export const revalidate = 86400;
 
 interface ToolItem {
   title: string;

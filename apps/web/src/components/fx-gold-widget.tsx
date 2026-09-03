@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   INITIAL_CURRENCY_RATES,
   INITIAL_GOLD_RATES,
@@ -11,24 +11,56 @@ import {
 export function FxGoldWidget() {
   const [activeTab, setActiveTab] = useState<"fx" | "gold">("fx");
   const [searchTerm, setSearchTerm] = useState("");
+  const [currencies, setCurrencies] = useState<CurrencyRateItem[]>(INITIAL_CURRENCY_RATES);
+  const [gold, setGold] = useState<GoldRateItem[]>(INITIAL_GOLD_RATES);
+  const [currentTimeStr, setCurrentTimeStr] = useState<string>("09:00");
 
-  const filteredCurrencies = INITIAL_CURRENCY_RATES.filter(
+  useEffect(() => {
+    setCurrentTimeStr(
+      new Date().toLocaleTimeString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Asia/Ho_Chi_Minh",
+      })
+    );
+
+    // Live refresh from market-rates API
+    async function fetchLiveRates() {
+      try {
+        const res = await fetch("/api/market-rates");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.currencies) && data.currencies.length > 0) {
+            setCurrencies(data.currencies);
+          }
+          if (Array.isArray(data.gold) && data.gold.length > 0) {
+            setGold(data.gold);
+          }
+          if (data.updatedTime) {
+            setCurrentTimeStr(data.updatedTime);
+          }
+        }
+      } catch {
+        // Fail-safe: Keep INITIAL_CURRENCY_RATES & INITIAL_GOLD_RATES
+      }
+    }
+
+    fetchLiveRates();
+    const interval = setInterval(fetchLiveRates, 5 * 60 * 1000); // Poll every 5 mins
+    return () => clearInterval(interval);
+  }, []);
+
+  const filteredCurrencies = currencies.filter(
     (c) =>
       c.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
       c.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const filteredGold = INITIAL_GOLD_RATES.filter(
+  const filteredGold = gold.filter(
     (g) =>
       g.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       g.brand.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
-  const currentTimeStr = new Date().toLocaleTimeString("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Ho_Chi_Minh",
-  });
 
   return (
     <div className="glass-panel-elevated rounded-3xl p-6 sm:p-8 shadow-xl border border-emerald-500/20 bg-white/80 backdrop-blur-xl">
@@ -113,8 +145,8 @@ export function FxGoldWidget() {
         </div>
       </div>
 
-      {/* Table Content */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/90 shadow-2xs">
+      {/* Table Content with min-height to eliminate CLS during tab switching */}
+      <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/90 shadow-2xs min-h-[480px]">
         {activeTab === "fx" ? (
           <table className="w-full text-left text-xs border-collapse">
             <thead>

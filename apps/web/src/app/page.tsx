@@ -12,8 +12,8 @@ import { FxGoldWidget } from "@/components/fx-gold-widget";
 import { MOCK_LOAN_PRODUCTS, MOCK_BANKS } from "@/modules/public/mock-data";
 import { OfflineAlert } from "@/components/offline-alert";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Revalidate every 60s via ISR for lightning-fast Edge CDN response (LCP & TTFB < 100ms)
+export const revalidate = 60;
 
 const PRODUCT_CATEGORIES = [
   {

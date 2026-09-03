@@ -42,17 +42,42 @@ export const INITIAL_GOLD_RATES: GoldRateItem[] = [
   { name: "Bảo Tín Minh Châu (VRTL)", brand: "BTMC", buyPrice: 87.2, sellPrice: 89.3, spread: 2.1, change: 0.25 },
 ];
 
-export function getMarketRatesData() {
-  const updatedTime = new Date().toLocaleTimeString("vi-VN", {
+interface MarketRatesState {
+  currencies: CurrencyRateItem[];
+  gold: GoldRateItem[];
+  updatedTime: string;
+  referenceBank: string;
+  lastFetchedAt: number;
+}
+
+let currentMarketRates: MarketRatesState = {
+  currencies: INITIAL_CURRENCY_RATES,
+  gold: INITIAL_GOLD_RATES,
+  updatedTime: new Date().toLocaleTimeString("vi-VN", {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: "Asia/Ho_Chi_Minh",
-  });
+  }),
+  referenceBank: "Vietcombank & SJC Việt Nam",
+  lastFetchedAt: Date.now(),
+};
 
-  return {
-    currencies: INITIAL_CURRENCY_RATES,
-    gold: INITIAL_GOLD_RATES,
-    updatedTime,
-    referenceBank: "Vietcombank & SJC Việt Nam",
+export function getMarketRatesData(): MarketRatesState {
+  return currentMarketRates;
+}
+
+export function setMarketRatesData(data: {
+  currencies?: CurrencyRateItem[];
+  gold?: GoldRateItem[];
+  updatedTime?: string;
+  referenceBank?: string;
+}): MarketRatesState {
+  currentMarketRates = {
+    ...currentMarketRates,
+    ...data,
+    currencies: data.currencies ?? currentMarketRates.currencies,
+    gold: data.gold ?? currentMarketRates.gold,
+    lastFetchedAt: Date.now(),
   };
+  return currentMarketRates;
 }
