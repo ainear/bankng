@@ -1,5 +1,5 @@
 import { prisma } from "@bankng/db";
-import { normalizePhoneNumber, routeLeadToBanker } from "@bankng/shared-utils";
+import { normalizePhoneNumber, routeLeadToBanker, sendTelegramLeadNotification } from "@bankng/shared-utils";
 
 export async function POST(request: Request) {
   try {
@@ -74,6 +74,18 @@ export async function POST(request: Request) {
 
       return newLead;
     });
+
+    // Bắn thông báo Telegram Webhook theo thời gian thực (Non-blocking)
+    sendTelegramLeadNotification({
+      name,
+      phone,
+      email: email || null,
+      message: message || null,
+      provinceCode: provinceCode || null,
+      sourcePage,
+      contextType,
+      contextSlug,
+    }).catch((err) => console.error("[Telegram Notification Error in API]", err));
 
     return Response.json({
       success: true,

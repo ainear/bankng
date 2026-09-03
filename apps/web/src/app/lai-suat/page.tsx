@@ -72,9 +72,55 @@ export default async function NationalRatesPage() {
     console.warn("NationalRatesPage rateSnapshots query failed, using empty list:", err);
   }
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://bankng.vn" },
+          { "@type": "ListItem", "position": 2, "name": "Bảng lãi suất ngân hàng", "item": "https://bankng.vn/lai-suat" }
+        ]
+      },
+      {
+        "@type": "FinancialService",
+        "name": "Bảng So Sánh Lãi Suất Ngân Hàng Bankng 2026",
+        "description": "So sánh lãi suất tiết kiệm và lãi suất vay mua nhà, mua xe từ hơn 33 ngân hàng Việt Nam.",
+        "url": "https://bankng.vn/lai-suat",
+        "areaServed": "VN",
+        "currenciesAccepted": "VND"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Ngân hàng nào có lãi suất gửi tiết kiệm cao nhất hiện nay?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Lãi suất gửi tiết kiệm phụ thuộc vào kỳ hạn gửi. Hiện nay các ngân hàng thương mại cổ phần thường có mức lãi suất từ 5.0% - 6.5%/năm cho kỳ hạn 12-24 tháng."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Lãi suất vay mua nhà năm 2026 khoảng bao nhiêu?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Các ngân hàng áp dụng mức lãi suất vay mua nhà ưu đãi năm đầu tiên dao động từ 5.5% - 7.5%/năm tùy theo gói vay và điều kiện hồ sơ."
+            }
+          }
+        ]
+      }
+    ]
+  };
+
   return (
-    <main className="min-h-screen bg-[var(--bankng-background)] text-[var(--bankng-text-primary)]">
-      {/* Decorative gradients */}
+    <main className="min-h-screen bg-[var(--bankng-background)] text-[var(--bankng-text-primary)] relative overflow-hidden">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      {/* Background radial blurs */}
       <div className="absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute -top-[30%] -left-[10%] h-[70%] w-[50%] rounded-full bg-[var(--bankng-primary)]/5 blur-[120px]" />
         <div className="absolute top-[30%] -right-[15%] h-[60%] w-[55%] rounded-full bg-[var(--bankng-primary)]/5 blur-[120px]" />

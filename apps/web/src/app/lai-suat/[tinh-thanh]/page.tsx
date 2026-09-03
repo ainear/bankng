@@ -127,8 +127,37 @@ export default async function LocalProvincePage({ params }: Props) {
     console.warn(`LocalProvincePage rateSnapshots query failed for ${province.name}, using empty list:`, err);
   }
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://bankng.vn" },
+          { "@type": "ListItem", "position": 2, "name": "Bảng lãi suất", "item": "https://bankng.vn/lai-suat" },
+          { "@type": "ListItem", "position": 3, "name": `Lãi suất tại ${province.name}`, "item": `https://bankng.vn/lai-suat/${province.slug}` }
+        ]
+      },
+      {
+        "@type": "FinancialService",
+        "name": `Bảng Lãi Suất Ngân Hàng Tại ${province.name} 2026`,
+        "description": `So sánh lãi suất vay và gửi tiết kiệm tại các chi nhánh ngân hàng trên địa bàn ${province.name}.`,
+        "url": `https://bankng.vn/lai-suat/${province.slug}`,
+        "areaServed": {
+          "@type": "AdministrativeArea",
+          "name": province.name
+        },
+        "currenciesAccepted": "VND"
+      }
+    ]
+  };
+
   return (
     <main className="min-h-screen bg-[var(--bankng-background)] text-[var(--bankng-text-primary)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Decorative gradients */}
       <div className="absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute -top-[30%] -left-[10%] h-[70%] w-[50%] rounded-full bg-[var(--bankng-primary)]/5 blur-[120px]" />

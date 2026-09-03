@@ -8,6 +8,7 @@ import { HeroSearchWidget } from "@/components/hero-search-widget";
 import { HomepageRatesTabs } from "@/components/homepage-rates-tabs";
 import { VipBankerShowcase } from "@/components/vip-banker-showcase";
 import { TrustMetricsAndFaq } from "@/components/trust-metrics-faq";
+import { FxGoldWidget } from "@/components/fx-gold-widget";
 import { MOCK_LOAN_PRODUCTS, MOCK_BANKS } from "@/modules/public/mock-data";
 import { OfflineAlert } from "@/components/offline-alert";
 
@@ -155,8 +156,35 @@ export default async function HomePage() {
   // Fetch VIP Bankers for showcase
   const bankers = await getBankers({ limit: 6 });
 
+  const homeJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Bankng",
+        "url": "https://bankng.vn",
+        "description": "Nền tảng so sánh lãi suất ngân hàng, tỷ giá ngoại tệ, giá vàng và kết nối chuyên viên tín dụng hàng đầu Việt Nam.",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://bankng.vn/compare?q={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      },
+      {
+        "@type": "Organization",
+        "name": "Bankng Fintech Platform",
+        "url": "https://bankng.vn",
+        "logo": "https://bankng.vn/logo.png"
+      }
+    ]
+  };
+
   return (
     <main className="min-h-screen bg-[var(--bankng-background)] text-[var(--bankng-text-primary)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
+      />
       {isOffline && <OfflineAlert />}
 
       {/* 1. Hero Banner Section with 3D Depth & Visual Atmosphere */}
@@ -255,7 +283,12 @@ export default async function HomePage() {
         <HomepageRatesTabs savingRows={rows} savingTerms={terms} loanProducts={loanProducts} />
       </section>
 
-      {/* 4. VIP Banker Spotlight Showcase */}
+      {/* 4. Real-time Foreign Exchange & Gold Rates Widget */}
+      <section className="mx-auto max-w-6xl px-4 md:px-6 py-6">
+        <FxGoldWidget />
+      </section>
+
+      {/* 5. VIP Banker Spotlight Showcase */}
       <VipBankerShowcase bankers={bankers} />
 
       {/* 5. Trust Metrics & SEO FAQ Accordion */}

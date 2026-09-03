@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@bankng/db";
-import { checkRateLimit } from "@bankng/shared-utils";
+import { checkRateLimit, sendTelegramLeadNotification } from "@bankng/shared-utils";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 
@@ -103,6 +103,18 @@ export async function submitLead(
         assignedToId: assignedToId || null,
       },
     });
+
+    // Bắn thông báo Telegram Webhook theo thời gian thực (Non-blocking)
+    sendTelegramLeadNotification({
+      name: name.trim(),
+      phone: phone.replace(/\s/g, ""),
+      email: email?.trim() || null,
+      message: message?.trim() || null,
+      provinceCode: provinceCode || null,
+      sourcePage: sourcePage || "/",
+      contextType: contextType || "general",
+      contextSlug: contextSlug || "",
+    }).catch((err) => console.error("[Telegram Notification Error]", err));
 
     revalidatePath("/");
 
